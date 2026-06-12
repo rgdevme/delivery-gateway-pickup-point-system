@@ -4,9 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import MabBox, {
   Layer,
   Source,
-  type LayerProps,
   type MapMouseEvent,
-  type MapRef,
+  type MapRef
 } from 'react-map-gl/mapbox'
 import {
   GET_PICKUP_POINT_MARKERS
@@ -23,9 +22,8 @@ import { Loader } from '../Loader'
 import { PickupPointInfoPanel } from '../PickupPointInfoPanel'
 import { SearchBar } from '../SearchInput'
 import { Toast } from '../Toast'
+import { PICKUP_POINT_LAYER_ID, pointLayerStyle, searchResultLayerStyle } from './layers'
 
-const PICKUP_POINT_LAYER_ID = 'pickup-point-markers'
-const SEARCH_RESULT_LAYER_ID = 'search-result-marker'
 
 export const Map = () => {
   const mapRef = useRef<MapRef | null>( null )
@@ -34,7 +32,6 @@ export const Map = () => {
   const size = useBroswerDimensions()
   const { location, requestLocation } = useGps()
   const searchedLocation = useMapSearchStore( ( state ) => state.location )
-  const isLoading = useMapSearchStore( ( state ) => state.isLoading )
   const setLoading = useMapSearchStore( ( state ) => state.setIsLoading )
   const [activePickupPointId, setActivePickupPointId] = useState<string | null>( null )
   const [selectedPickupPointId, setSelectedPickupPointId] = useState<string | null>( null )
@@ -114,7 +111,7 @@ export const Map = () => {
   }, [error] )
 
   return <>
-    {isLoading && <Loader />}
+    <Loader />
     <SearchBar />
 
     {mapboxToken && coordinates && (
@@ -149,39 +146,10 @@ export const Map = () => {
         point={activePickupPoint}
       />
     )}
-    {toastMessage && <Toast message={toastMessage} onClose={() => setToastMessage( null )} />}
+
+    {toastMessage && (
+      <Toast message={toastMessage} onClose={() => setToastMessage( null )} />
+    )}
   </>
 }
 
-const pointLayerStyle: LayerProps = {
-  id: PICKUP_POINT_LAYER_ID,
-  type: 'circle',
-  paint: {
-    'circle-color': [
-      'match',
-      ['get', 'type'],
-      'LOCKER',
-      '#2563eb',
-      'POST_OFFICE',
-      '#16a34a',
-      'SHOP',
-      '#f97316',
-      '#64748b',
-    ],
-    'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 3, 10, 6, 15, 10],
-    'circle-opacity': 0.85,
-    'circle-stroke-color': '#ffffff',
-    'circle-stroke-width': 1,
-  },
-}
-
-const searchResultLayerStyle: LayerProps = {
-  id: SEARCH_RESULT_LAYER_ID,
-  type: 'circle',
-  paint: {
-    'circle-color': '#ff6e13',
-    'circle-radius': 8,
-    'circle-stroke-color': '#ffffff',
-    'circle-stroke-width': 1,
-  },
-}

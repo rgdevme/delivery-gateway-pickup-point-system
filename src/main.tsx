@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import App from './App.tsx'
+import { App } from './App.tsx'
 import { ApolloProvider } from "@apollo/client/react"
 import { client } from './graphql/client.ts'
 
