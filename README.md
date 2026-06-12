@@ -20,9 +20,9 @@ npm install
 Create `.env.local` in the project root:
 
 ```bash
-VITE_MAPBOX_TOKEN=your_mapbox_token
-VITE_DGW_MERCHANT_ID=your_merchant_id
-VITE_DGW_SESSION_ID=your_session_id
+VITE_MAPBOX_TOKEN=<map_box_key_provided_by_email>
+VITE_DGW_MERCHANT_ID=<your_merchant_id>
+VITE_DGW_SESSION_ID=<your_session_id>
 ```
 
 ```bash
