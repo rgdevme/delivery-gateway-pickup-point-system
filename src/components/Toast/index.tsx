@@ -1,19 +1,32 @@
 import './styles.css'
 
-interface ToastProps {
+interface ToastItem {
+  id: number
   message: string
-  onClose?: () => void
 }
 
-export const Toast = ( { message, onClose }: ToastProps ) => {
+interface ToastProps {
+  errors: ToastItem[]
+  onClose: ( id: number ) => void
+}
+
+export const Toast = ( { errors, onClose }: ToastProps ) => {
+  if ( errors.length === 0 ) return null
+
   return (
-    <div className="toast" role="alert">
-      <span>{message}</span>
-      {onClose && (
-        <button aria-label="Close message" onClick={onClose} type="button">
-          x
-        </button>
-      )}
+    <div className="toast-list" role="status">
+      {errors.map( ( error ) => (
+        <div className="toast" key={error.id} role="alert">
+          <span>{error.message}</span>
+          <button
+            aria-label="Close message"
+            onClick={() => onClose( error.id )}
+            type="button"
+          >
+            x
+          </button>
+        </div>
+      ) )}
     </div>
   )
 }

@@ -10,6 +10,7 @@ import MabBox, {
 import {
   GET_PICKUP_POINT_MARKERS
 } from '../../graphql/queries'
+import { useErrorQueue } from '../ErrorProvider'
 import { useBroswerDimensions } from '../../hooks/useBrowserDimensions'
 import { useGps } from '../../hooks/useGPS'
 import { useMapSearchStore } from '../../store/mapSearch'
@@ -21,7 +22,6 @@ import { toPointFeatureCollection, toSearchResultFeatureCollection } from '../..
 import { Loader } from '../Loader'
 import { PickupPointInfoPanel } from '../PickupPointInfoPanel'
 import { SearchBar } from '../SearchInput'
-import { Toast } from '../Toast'
 import { PICKUP_POINT_LAYER_ID, pointLayerStyle, searchResultLayerStyle } from './layers'
 
 
@@ -29,13 +29,13 @@ export const Map = () => {
   const mapRef = useRef<MapRef | null>( null )
   const mapboxToken = import.meta.env.VITE_MAPBOX_TOKEN
   const sessionId = import.meta.env.VITE_DGW_SESSION_ID
+  const { pushError } = useErrorQueue()
   const size = useBroswerDimensions()
   const { location, requestLocation } = useGps()
   const searchedLocation = useMapSearchStore( ( state ) => state.location )
   const setLoading = useMapSearchStore( ( state ) => state.setIsLoading )
   const [activePickupPointId, setActivePickupPointId] = useState<string | null>( null )
   const [selectedPickupPointId, setSelectedPickupPointId] = useState<string | null>( null )
-  const [toastMessage, setToastMessage] = useState<string | null>( null )
 
   const coordinates = useMemo( () => {
     if ( location.status != 'success' ) return null
@@ -76,9 +76,9 @@ export const Map = () => {
 
   useEffect( () => {
     if ( location.status === 'error' ) {
-      setToastMessage( location.message )
+      pushError( location.message )
     }
-  }, [location] )
+  }, [location, pushError] )
 
   useEffect( () => {
     if ( !searchedLocation ) return
@@ -95,20 +95,20 @@ export const Map = () => {
 
   useEffect( () => {
     if ( !mapboxToken ) {
-      setToastMessage( 'VITE_MAPBOX_TOKEN is not set.' )
+      pushError( 'VITE_MAPBOX_TOKEN is not set.' )
       return
     }
 
     if ( !sessionId ) {
-      setToastMessage( 'VITE_DGW_SESSION_ID is not set.' )
+      pushError( 'VITE_DGW_SESSION_ID is not set.' )
     }
-  }, [mapboxToken, sessionId] )
+  }, [mapboxToken, pushError, sessionId] )
 
   useEffect( () => {
     if ( error ) {
-      setToastMessage( error.message )
+      pushError( error )
     }
-  }, [error] )
+  }, [error, pushError] )
 
   return <>
     <Loader />
@@ -124,7 +124,7 @@ export const Map = () => {
         }}
         interactiveLayerIds={[PICKUP_POINT_LAYER_ID]}
         onClick={handleMapClick}
-        onError={() => setToastMessage( 'Map failed to render.' )}
+        onError={() => pushError( 'Map failed to render.' )}
         style={size}
         mapStyle="mapbox://styles/mapbox/streets-v9"
       >
@@ -146,10 +146,5 @@ export const Map = () => {
         point={activePickupPoint}
       />
     )}
-
-    {toastMessage && (
-      <Toast message={toastMessage} onClose={() => setToastMessage( null )} />
-    )}
   </>
 }
-

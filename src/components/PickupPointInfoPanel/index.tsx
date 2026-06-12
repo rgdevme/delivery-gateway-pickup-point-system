@@ -11,9 +11,9 @@ import type {
   PickupPointType,
 } from '../../types'
 import './styles.css'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useMapSearchStore } from '../../store/mapSearch'
-import { Toast } from '../Toast'
+import { useErrorQueue } from '../ErrorProvider'
 
 interface PickupPointInfoPanelProps {
   activePickupPointId: string
@@ -41,7 +41,7 @@ export const PickupPointInfoPanel = ( {
   point,
 }: PickupPointInfoPanelProps ) => {
   const setLoading = useMapSearchStore( s => s.setIsLoading )
-  const [showErrorToast, setShowErrorToast] = useState( true )
+  const { pushError } = useErrorQueue()
 
   const { data, loading, error } = useQuery<
     GetPickupPointDetailsQuery,
@@ -59,8 +59,8 @@ export const PickupPointInfoPanel = ( {
   }, [loading] )
 
   useEffect( () => {
-    if ( error ) setShowErrorToast( true )
-  }, [error] )
+    if ( error ) pushError( error )
+  }, [error, pushError] )
 
   const pointDetails = data?.session?.pickupPoint.pickupPoint
 
@@ -108,12 +108,6 @@ export const PickupPointInfoPanel = ( {
       >
         {isSelected ? 'Selected' : 'Select'}
       </button>
-      {error && showErrorToast && (
-        <Toast
-          message={error.message}
-          onClose={() => setShowErrorToast( false )}
-        />
-      )}
     </aside>
   )
 }

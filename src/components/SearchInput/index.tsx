@@ -1,10 +1,10 @@
 import type { FormEvent } from 'react'
 import { useMapSearchStore } from '../../store/mapSearch'
-import { Toast } from '../Toast'
+import { useErrorQueue } from '../ErrorProvider'
 import './styles.css'
 
 export const SearchBar = () => {
-  const error = useMapSearchStore( ( state ) => state.error )
+  const { pushError } = useErrorQueue()
   const isLoading = useMapSearchStore( ( state ) => state.isLoading )
   const query = useMapSearchStore( ( state ) => state.query )
   const setError = useMapSearchStore( ( state ) => state.setError )
@@ -41,7 +41,10 @@ export const SearchBar = () => {
         label: feature.place_name,
       } )
     } catch ( error ) {
-      setError( error instanceof Error ? error.message : 'Search failed.' )
+      const message = error instanceof Error ? error.message : 'Search failed.'
+
+      setError( message )
+      pushError( message )
     } finally {
       setIsLoading( false )
     }
@@ -58,6 +61,5 @@ export const SearchBar = () => {
     <button disabled={isLoading} type='submit'>
       {isLoading ? 'Searching...' : 'Search'}
     </button>
-    {error && <Toast message={error} onClose={() => setError( null )} />}
   </form>
 }
