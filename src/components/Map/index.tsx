@@ -22,12 +22,15 @@ import { toPointFeatureCollection, toSearchResultFeatureCollection } from '../..
 import { Loader } from '../Loader'
 import { PickupPointInfoPanel } from '../PickupPointInfoPanel'
 import { SearchBar } from '../SearchInput'
+import { Toast } from '../Toast'
 
 const PICKUP_POINT_LAYER_ID = 'pickup-point-markers'
 const SEARCH_RESULT_LAYER_ID = 'search-result-marker'
 
 export const Map = () => {
   const mapRef = useRef<MapRef | null>( null )
+  const mapboxToken = import.meta.env.VITE_MAPBOX_TOKEN
+  const sessionId = import.meta.env.VITE_DGW_SESSION_ID
   const size = useBroswerDimensions()
   const { location, requestLocation } = useGps()
   const searchedLocation = useMapSearchStore( ( state ) => state.location )
@@ -35,20 +38,22 @@ export const Map = () => {
   const setLoading = useMapSearchStore( ( state ) => state.setIsLoading )
   const [activePickupPointId, setActivePickupPointId] = useState<string | null>( null )
   const [selectedPickupPointId, setSelectedPickupPointId] = useState<string | null>( null )
+  const [toastMessage, setToastMessage] = useState<string | null>( null )
 
   const coordinates = useMemo( () => {
     if ( location.status != 'success' ) return null
     return { latitude: location.lat, longitude: location.lng }
   }, [location.status] )
 
-  const { data, loading } = useQuery<
+  const { data, error, loading } = useQuery<
     GetPickupPointMarkersQuery,
     GetPickupPointMarkersVariables
   >( GET_PICKUP_POINT_MARKERS, {
+    skip: !sessionId,
     variables: {
       first: 1000,
       page: 1,
-      sessionId: import.meta.env.VITE_DGW_SESSION_ID,
+      sessionId: sessionId ?? '',
     }
   } )
 
@@ -73,6 +78,12 @@ export const Map = () => {
   }, [] )
 
   useEffect( () => {
+    if ( location.status === 'error' ) {
+      setToastMessage( location.message )
+    }
+  }, [location] )
+
+  useEffect( () => {
     if ( !searchedLocation ) return
 
     mapRef.current?.flyTo( {
@@ -85,29 +96,49 @@ export const Map = () => {
     setLoading( loading )
   }, [loading] )
 
+  useEffect( () => {
+    if ( !mapboxToken ) {
+      setToastMessage( 'VITE_MAPBOX_TOKEN is not set.' )
+      return
+    }
+
+    if ( !sessionId ) {
+      setToastMessage( 'VITE_DGW_SESSION_ID is not set.' )
+    }
+  }, [mapboxToken, sessionId] )
+
+  useEffect( () => {
+    if ( error ) {
+      setToastMessage( error.message )
+    }
+  }, [error] )
+
   return <>
     {isLoading && <Loader />}
     <SearchBar />
 
-    <MabBox
-      ref={mapRef}
-      mapboxAccessToken={import.meta.env.VITE_MAPBOX_TOKEN}
-      initialViewState={{
-        ...coordinates,
-        zoom: 6
-      }}
-      interactiveLayerIds={[PICKUP_POINT_LAYER_ID]}
-      onClick={handleMapClick}
-      style={size}
-      mapStyle="mapbox://styles/mapbox/streets-v9"
-    >
-      <Source id='pickup-points' type="geojson" data={pointData} >
-        <Layer {...pointLayerStyle} />
-      </Source>
-      <Source id='search-result' type="geojson" data={searchResultPointData}>
-        <Layer {...searchResultLayerStyle} />
-      </Source>
-    </MabBox>
+    {mapboxToken && coordinates && (
+      <MabBox
+        ref={mapRef}
+        mapboxAccessToken={mapboxToken}
+        initialViewState={{
+          ...coordinates,
+          zoom: 6
+        }}
+        interactiveLayerIds={[PICKUP_POINT_LAYER_ID]}
+        onClick={handleMapClick}
+        onError={() => setToastMessage( 'Map failed to render.' )}
+        style={size}
+        mapStyle="mapbox://styles/mapbox/streets-v9"
+      >
+        <Source id='pickup-points' type="geojson" data={pointData} >
+          <Layer {...pointLayerStyle} />
+        </Source>
+        <Source id='search-result' type="geojson" data={searchResultPointData}>
+          <Layer {...searchResultLayerStyle} />
+        </Source>
+      </MabBox>
+    )}
 
     {activePickupPoint && (
       <PickupPointInfoPanel
@@ -118,6 +149,7 @@ export const Map = () => {
         point={activePickupPoint}
       />
     )}
+    {toastMessage && <Toast message={toastMessage} onClose={() => setToastMessage( null )} />}
   </>
 }
 

@@ -1,5 +1,6 @@
 import type { FormEvent } from 'react'
 import { useMapSearchStore } from '../../store/mapSearch'
+import { Toast } from '../Toast'
 import './styles.css'
 
 export const SearchBar = () => {
@@ -13,6 +14,7 @@ export const SearchBar = () => {
 
   const handleSubmit = async ( event: FormEvent<HTMLFormElement> ) => {
     event.preventDefault()
+    const mapboxToken = import.meta.env.VITE_MAPBOX_TOKEN
 
     if ( !query.trim() ) return
 
@@ -20,8 +22,10 @@ export const SearchBar = () => {
     setIsLoading( true )
 
     try {
+      if ( !mapboxToken ) throw new Error( 'VITE_MAPBOX_TOKEN is not set.' )
+
       const response = await fetch(
-        `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent( query )}.json?access_token=${import.meta.env.VITE_MAPBOX_TOKEN}&limit=1`
+        `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent( query.trim() )}.json?access_token=${mapboxToken}&limit=1`
       )
 
       if ( !response.ok ) throw new Error( 'Search failed.' )
@@ -54,6 +58,6 @@ export const SearchBar = () => {
     <button disabled={isLoading} type='submit'>
       {isLoading ? 'Searching...' : 'Search'}
     </button>
-    {error && <p>{error}</p>}
+    {error && <Toast message={error} onClose={() => setError( null )} />}
   </form>
 }
