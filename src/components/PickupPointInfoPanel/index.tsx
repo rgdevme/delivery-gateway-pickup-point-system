@@ -1,4 +1,8 @@
+import { useQuery } from '@apollo/client/react'
+import { GET_PICKUP_POINT_DETAILS } from '../../graphql/queries'
 import type {
+  GetPickupPointDetailsQuery,
+  GetPickupPointDetailsVariables,
   PickupPointAddress,
   PickupPointDay,
   PickupPointDetails,
@@ -7,13 +11,14 @@ import type {
   PickupPointType,
 } from '../../types'
 import './styles.css'
+import { useEffect } from 'react'
+import { useMapSearchStore } from '../../store/mapSearch'
 
 interface PickupPointInfoPanelProps {
-  details?: PickupPointDetails | null
+  activePickupPointId: string
   isSelected: boolean
-  loading: boolean
   onClose: () => void
-  onSelect: (id: string) => void
+  onSelect: ( id: string ) => void
   point: PickupPointMarker
 }
 
@@ -28,14 +33,30 @@ const DAY_LABELS: Record<PickupPointDay, string> = {
 }
 
 export const PickupPointInfoPanel = ( {
-  details,
+  activePickupPointId,
   isSelected,
-  loading,
   onClose,
   onSelect,
   point,
 }: PickupPointInfoPanelProps ) => {
-  const pointDetails = details ?? point
+  const setLoading = useMapSearchStore( s => s.setIsLoading )
+
+  const { data, loading, error } = useQuery<
+    GetPickupPointDetailsQuery,
+    GetPickupPointDetailsVariables
+  >( GET_PICKUP_POINT_DETAILS, {
+    skip: !activePickupPointId,
+    variables: {
+      id: activePickupPointId ?? '',
+      sessionId: import.meta.env.VITE_DGW_SESSION_ID,
+    }
+  } )
+
+  useEffect( () => {
+    setLoading( loading )
+  }, [loading] )
+
+  const pointDetails = data?.session?.pickupPoint.pickupPoint
 
   return (
     <aside className="pickup-point-panel" aria-label="Pickup point details">
@@ -51,20 +72,25 @@ export const PickupPointInfoPanel = ( {
         x
       </button>
 
-      <h2>{pointDetails.name}</h2>
+      {error || !pointDetails
+        ? <p>Something went wrong</p>
+        : <>
+          <h2>{pointDetails.name}</h2>
 
-      <dl>
-        <dt>Address</dt>
-        <dd>{formatAddress( pointDetails.address )}</dd>
+          <dl>
+            <dt>Address</dt>
+            <dd>{formatAddress( pointDetails.address )}</dd>
 
-        <dt>Type</dt>
-        <dd>{formatPickupPointType( pointDetails.type )}</dd>
+            <dt>Type</dt>
+            <dd>{formatPickupPointType( pointDetails.type )}</dd>
 
-        <dt>Opening hours</dt>
-        <dd>
-          {loading ? 'Loading opening hours...' : formatOpeningHours( details )}
-        </dd>
-      </dl>
+            <dt>Opening hours</dt>
+            <dd>
+              {loading ? 'Loading opening hours...' : formatOpeningHours( pointDetails )}
+            </dd>
+          </dl>
+        </>
+      }
 
       <button
         className="pickup-point-panel__select"

@@ -20,3 +20,29 @@ export const toPointFeatureCollection = (
     } ) ),
   }
 }
+
+export const toSearchResultFeatureCollection = (
+  location: {
+    latitude: number
+    longitude: number
+    label: string
+  } | null
+): FeatureCollection<Point> => {
+  return {
+    type: 'FeatureCollection',
+    features: location
+      ? [
+        {
+          type: 'Feature',
+          geometry: {
+            type: 'Point',
+            coordinates: [location.longitude, location.latitude],
+          },
+          properties: {
+            label: location.label,
+          },
+        },
+      ]
+      : [],
+  }
+}

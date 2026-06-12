@@ -1,6 +1,6 @@
 .pickup-point-panel {
   position: fixed;
-  top: 24px;
+  top: 88px;
   right: 24px;
   z-index: 2;
   width: min(360px, calc(100vw - 48px));
